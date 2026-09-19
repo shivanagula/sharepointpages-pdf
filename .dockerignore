@@ -1,0 +1,6 @@
+node_modules
+auth.json
+auth-base64.txt
+.git
+.gitignore
+npm-debug.log
