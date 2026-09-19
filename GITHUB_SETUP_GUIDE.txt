@@ -1,0 +1,255 @@
+GITHUB SETUP GUIDE
+==================
+
+This guide explains how to upload a new local project to a new GitHub repository.
+
+The commands below use PowerShell on Windows.
+
+
+1. PREPARE THE PROJECT FOLDER
+-----------------------------
+
+Open PowerShell and move into your project folder:
+
+    cd "C:\path\to\your-project"
+
+Check that the expected project files are present:
+
+    Get-ChildItem
+
+Do not upload passwords, API keys, tokens, cookies, authentication files, .env files,
+node_modules, build output, or other generated files.
+
+
+2. CREATE A .gitignore FILE
+----------------------------
+
+Create a .gitignore file before running git add. Add entries appropriate for your
+project. This example is suitable for a Node.js project:
+
+    @"
+    node_modules/
+    .env
+    .env.*
+    !.env.example
+    dist/
+    build/
+    coverage/
+    *.log
+    "@ | Set-Content .gitignore
+
+For other languages, add their generated files and local settings as needed.
+
+If your project uses Docker, also create a .dockerignore file so secrets and local
+files do not enter the Docker build context:
+
+    @"
+    node_modules
+    .env
+    .env.*
+    .git
+    .gitignore
+    "@ | Set-Content .dockerignore
+
+
+3. CHECK FOR SENSITIVE FILES
+----------------------------
+
+Review the files before staging anything:
+
+    git status --short
+    Get-ChildItem -Force
+
+If a sensitive file is listed, add it to .gitignore before continuing.
+
+Examples of files that should normally stay local:
+
+    .env
+    auth.json
+    auth-base64.txt
+    credentials.json
+    *.pem
+    *.key
+    node_modules/
+
+Use environment variables or your cloud provider's secret store for sensitive values.
+
+
+4. CREATE THE GITHUB REPOSITORY
+--------------------------------
+
+1. Open https://github.com and sign in.
+2. Select the plus (+) menu in the top-right corner.
+3. Select "New repository".
+4. Enter a repository name, for example: my-project.
+5. Choose Public or Private.
+6. For the simplest first push, leave these unchecked:
+   - Add a README file
+   - Add .gitignore
+   - Choose a license
+7. Select "Create repository".
+8. Copy the HTTPS repository URL. It will look like:
+
+    https://github.com/YOUR_USERNAME/my-project.git
+
+
+5. INITIALIZE GIT LOCALLY
+--------------------------
+
+Run these commands from the project folder:
+
+    git init
+    git branch -M main
+
+Add only the files that belong in source control. The easiest option is:
+
+    git add .
+
+Review the staged files before committing:
+
+    git status
+    git diff --cached --check
+
+If secrets or unwanted files appear, stop, update .gitignore, and stage again.
+
+For a Node.js project, verify that dependencies are ignored:
+
+    git ls-files node_modules
+
+This command should produce no output.
+
+
+6. CREATE THE FIRST COMMIT
+--------------------------
+
+    git commit -m "Initial commit"
+
+A commit is a local snapshot. It is not uploaded to GitHub until the push command is
+run.
+
+
+7. CONNECT THE LOCAL PROJECT TO GITHUB
+--------------------------------------
+
+Replace the URL with the URL for your repository:
+
+    git remote add origin https://github.com/YOUR_USERNAME/my-project.git
+
+Confirm the remote:
+
+    git remote -v
+
+The output should show your repository URL for both fetch and push.
+
+
+8. AUTHENTICATE AND PUSH
+-------------------------
+
+    git push -u origin main
+
+For an HTTPS remote, Git may display:
+
+    info: please complete authentication in your browser...
+
+Complete the GitHub sign-in in the browser. Git Credential Manager can remember the
+credential for future Git commands. Do not type a GitHub password into source files
+or commit a personal access token.
+
+The -u option sets origin/main as the upstream branch. Future pushes can then use:
+
+    git push
+
+
+9. VERIFY THE UPLOAD
+--------------------
+
+Check the local state:
+
+    git status
+    git log --oneline --decorate -5
+
+A clean repository normally shows:
+
+    nothing to commit, working tree clean
+
+Open the repository page in a browser and confirm that the expected source files are
+visible and secret files are absent.
+
+
+10. FUTURE CHANGES
+------------------
+
+After editing the project, use:
+
+    git status
+    git add .
+    git diff --cached --check
+    git commit -m "Describe the change"
+    git push
+
+Use a specific git add command instead of git add . when you want tighter control,
+for example:
+
+    git add server.js README.md package.json
+
+
+11. IF THE GITHUB REPOSITORY ALREADY HAS A README
+-------------------------------------------------
+
+If you created the GitHub repository with a README or another initial file, the first
+push may be rejected with a "fetch first" or "non-fast-forward" message.
+
+Keep both histories and merge the remote commit:
+
+    git pull --no-rebase --allow-unrelated-histories origin main --no-edit
+    git push -u origin main
+
+If Git reports a merge conflict:
+
+1. Run git status to see the conflicted files.
+2. Open each conflicted file and keep the correct content.
+3. Remove the conflict markers: <<<<<<<, =======, and >>>>>>>.
+4. Stage the resolved files:
+
+    git add .
+
+5. Complete the merge:
+
+    git commit -m "Merge remote repository history"
+
+6. Push again:
+
+    git push -u origin main
+
+Do not use git push --force unless you intentionally want to overwrite the remote
+history and have verified that no one else's work will be lost.
+
+
+12. IF A SECRET WAS COMMITTED
+------------------------------
+
+Deleting a secret from the current working tree is not enough if it was committed.
+Immediately revoke or rotate the secret, then remove it from the repository history
+using an appropriate history-cleaning process. Treat exposed cookies, tokens, keys,
+and passwords as compromised.
+
+For future projects, add .gitignore before the first git add command.
+
+
+QUICK COPY-PASTE WORKFLOW
+-------------------------
+
+    cd "C:\path\to\your-project"
+    git init
+    git branch -M main
+    git add .
+    git status
+    git diff --cached --check
+    git commit -m "Initial commit"
+    git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
+    git push -u origin main
+
+If the remote already has an initial commit, run this before the final push:
+
+    git pull --no-rebase --allow-unrelated-histories origin main --no-edit
+    git push -u origin main
